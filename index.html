@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>クロスワードメーカー</title>
+  <meta name="description" content="日本語入力が快適な、ブラウザで使えるクロスワード作成ツール。点対称の黒マス自動配置、番号付け、単語候補検索に対応。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>クロスワードメーカー</h1>
+    <p class="lead">日本語入力でらくらく作れる、ブラウザ完結のクロスワード作成ツール</p>
+  </header>
+
+  <main class="layout">
+    <section class="col-left">
+      <div class="card meta-card">
+        <label class="field">
+          <span>タイトル</span>
+          <input id="title" type="text" placeholder="クロスワードのタイトル" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>作者</span>
+          <input id="author" type="text" placeholder="作者名" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="card board-card">
+        <div class="toolbar">
+          <label class="inline">盤面サイズ
+            <select id="size" aria-label="盤面サイズ"></select>
+          </label>
+          <div class="segmented" role="radiogroup" aria-label="入力ツール">
+            <label><input type="radio" name="tool" value="letter" checked><span>文字</span></label>
+            <label><input type="radio" name="tool" value="black"><span>黒マス</span></label>
+          </div>
+          <label class="check"><input type="checkbox" id="symmetric" checked> 点対称</label>
+        </div>
+
+        <div class="grid-wrap" id="grid-wrap">
+          <div class="grid" id="grid" role="grid" aria-label="クロスワード盤面"></div>
+          <input id="overlay" class="overlay" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" lang="ja" aria-label="盤面への直接入力">
+        </div>
+        <p class="hint" id="grid-hint">マスをクリックして日本語で入力。同じマスをもう一度クリックでタテ/ヨコ切替。矢印キーで移動、Tab で次の単語。</p>
+        <ul class="warnings" id="warnings" aria-live="polite"></ul>
+
+        <div class="auto-row">
+          <label class="inline">黒マスの密度
+            <input type="range" id="density" min="10" max="25" value="16">
+            <output id="density-out">16%</output>
+          </label>
+          <button type="button" class="btn primary" id="btn-auto">黒マス自動配置</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-clear-black">黒マスをすべて消去</button>
+          <button type="button" class="btn" id="btn-clear-letters">文字をすべて消去</button>
+        </div>
+      </div>
+
+      <div class="card io-card">
+        <h2>保存・印刷</h2>
+        <p class="note small">編集内容はこのブラウザに自動保存されます。</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-export">JSON 書き出し</button>
+          <button type="button" class="btn" id="btn-import">JSON 読み込み</button>
+          <input type="file" id="file-import" accept="application/json,.json" hidden>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btn-print-problem">問題用を印刷</button>
+          <button type="button" class="btn" id="btn-print-answer">解答用を印刷</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="col-right card tabs-card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" role="tab" id="tab-clues" aria-selected="true" aria-controls="panel-clues">カギ</button>
+        <button type="button" class="tab" role="tab" id="tab-cands" aria-selected="false" aria-controls="panel-cands">単語候補</button>
+      </div>
+
+      <div class="panel" id="panel-clues" role="tabpanel" aria-labelledby="tab-clues">
+        <div class="clue-columns">
+          <div>
+            <h2 class="dir-title">タテのカギ</h2>
+            <div id="list-down" class="clue-list"></div>
+          </div>
+          <div>
+            <h2 class="dir-title">ヨコのカギ</h2>
+            <div id="list-across" class="clue-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-cands" role="tabpanel" aria-labelledby="tab-cands" hidden>
+        <div class="cand-head" id="cand-head">盤面のマスまたはカギを選ぶと候補を表示します。</div>
+        <label class="check"><input type="checkbox" id="cross-check"> 交差チェック（交差する単語に候補がなくなる語を除く）</label>
+        <div class="cand-count" id="cand-count"></div>
+        <ul class="cand-list" id="cand-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <section class="print-sheet" id="print-sheet" aria-hidden="true"></section>
+
+  <footer class="site-footer">
+    <p>語彙データ: <a href="https://www.edrdg.org/jmdict/j_jmdict.html" target="_blank" rel="noopener">JMdict</a> &copy; 電子辞書研究開発グループ (EDRDG) —
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>
+      （<a href="https://github.com/scriptin/jmdict-simplified" target="_blank" rel="noopener">jmdict-simplified</a> 経由で加工）</p>
+    <p>ソースコード: MIT ライセンス</p>
+  </footer>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
