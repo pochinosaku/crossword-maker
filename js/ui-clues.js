@@ -1,25 +1,13 @@
 // カギ（ヒント）・答え入力パネルと単語候補
 import { wordAt, wordPattern } from './grid.js';
-import { normalizeChar, BLANK_MARKS, BLANK_DISPLAY } from './kana.js';
+import { BLANK_DISPLAY, parseAnswer, patternText } from './kana.js';
+import { bindComposition } from './ime.js';
+
+export { parseAnswer };
 import { Dictionary } from './dictionary.js';
 
 const DIR_LABEL = { across: 'ヨコ', down: 'タテ' };
 const CAND_LIMIT = 200;
-
-/** 答え欄の入力文字列 → 各マスへの指定（文字 / ''=空欄 ）の配列 */
-export function parseAnswer(value) {
-  const out = [];
-  for (const ch of String(value).normalize('NFKC')) {
-    if (BLANK_MARKS.includes(ch) || ch === '?' || ch === '_' || ch === '*') { out.push(''); continue; }
-    const n = normalizeChar(ch);
-    if (n) out.push(n);
-  }
-  return out;
-}
-
-function patternText(pattern) {
-  return pattern.map((c) => c || BLANK_DISPLAY).join('');
-}
 
 export function initClues(app) {
   const $ = (id) => document.getElementById(id);
@@ -98,17 +86,6 @@ export function initClues(app) {
     if (!info.down.length) listDown.innerHTML = '<p class="empty">タテの単語はありません</p>';
     if (!info.across.length) listAcross.innerHTML = '<p class="empty">ヨコの単語はありません</p>';
     return true;
-  }
-
-  /** IME 合成中は反映せず、compositionend 後 / 合成中でない input で反映する */
-  function bindComposition(el, onCommit) {
-    let composing = false;
-    el.addEventListener('compositionstart', () => { composing = true; });
-    el.addEventListener('compositionend', () => { composing = false; onCommit(); });
-    el.addEventListener('input', (e) => {
-      if (composing || e.isComposing) return;
-      onCommit();
-    });
   }
 
   function selectWord(word) {

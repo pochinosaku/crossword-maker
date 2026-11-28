@@ -58,3 +58,19 @@ export function normalizeString(str) {
 /** 空欄を表す記号（答え欄入力で「ここは空欄」を意味する） */
 export const BLANK_MARKS = '□■＿_?？・＊*';
 export const BLANK_DISPLAY = '□';
+
+/** 答え欄の入力文字列 → 各マスへの指定（文字 / ''=空欄）の配列 */
+export function parseAnswer(value) {
+  const out = [];
+  for (const ch of String(value).normalize('NFKC')) {
+    if (BLANK_MARKS.includes(ch) || ch === '?' || ch === '_' || ch === '*') { out.push(''); continue; }
+    const n = normalizeChar(ch);
+    if (n) out.push(n);
+  }
+  return out;
+}
+
+/** パターン（文字配列、空欄は ''）の表示用文字列 */
+export function patternText(pattern) {
+  return pattern.map((c) => c || BLANK_DISPLAY).join('');
+}

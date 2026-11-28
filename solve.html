@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>解答モード - クロスワードメーカー</title>
+  <meta name="description" content="クロスワードメーカーで作ったパズルを日本語入力で解けます。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="solve-page">
+  <header class="site-header">
+    <h1>クロスワードメーカー</h1>
+    <nav class="mode-nav" aria-label="モード切替">
+      <a href="./index.html">作成モード</a>
+      <a href="./solve.html" aria-current="page">解答モード</a>
+    </nav>
+  </header>
+
+  <section class="loader" id="loader">
+    <div class="card drop-card" id="drop-zone">
+      <h2>問題を開く</h2>
+      <p class="note">クロスワードメーカーの JSON ファイルをここにドラッグ＆ドロップするか、ファイルを選んでください。</p>
+      <div class="btn-row center">
+        <button type="button" class="btn primary" id="btn-pick">JSON ファイルを選ぶ</button>
+      </div>
+      <p class="note">作成モードの「解答モードで開く」や共有リンクからも開けます。</p>
+      <p class="status error" id="load-error" role="alert"></p>
+    </div>
+  </section>
+
+  <main class="layout" id="puzzle" hidden>
+    <section class="col-left">
+      <div class="card solve-meta">
+        <h2 class="puzzle-title" id="puzzle-title"></h2>
+        <p class="puzzle-author" id="puzzle-author"></p>
+      </div>
+
+      <div class="card board-card">
+        <div class="grid-wrap" id="grid-wrap">
+          <div class="grid" id="grid" role="grid" aria-label="クロスワード盤面"></div>
+          <input id="overlay" class="overlay" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" lang="ja" aria-label="盤面への直接入力">
+        </div>
+        <p class="hint">マスをクリックして日本語で入力。同じマスをもう一度クリックでタテ/ヨコ切替。矢印キーで移動、Tab で次の単語。「答えを見る」で表示したマスは色が付き、編集できません。</p>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btn-check">答え合わせ</button>
+          <button type="button" class="btn" id="btn-reveal-all">すべての答えを表示</button>
+          <button type="button" class="btn" id="btn-reset">入力をリセット</button>
+        </div>
+        <p class="result" id="result" role="status" aria-live="polite"></p>
+        <p class="note" id="no-solution" hidden>この問題には正解データがないため、「答えを見る」と「答え合わせ」は使えません。</p>
+      </div>
+
+      <div class="card io-card">
+        <h2>問題の読み込み・共有</h2>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-open">別の問題を開く</button>
+          <button type="button" class="btn" id="btn-share">共有リンクをコピー</button>
+        </div>
+        <p class="note small">入力した内容はこのブラウザに自動保存されます。</p>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="col-right card">
+      <div class="clue-columns">
+        <div>
+          <h2 class="dir-title">タテのカギ</h2>
+          <div id="list-down" class="clue-list"></div>
+        </div>
+        <div>
+          <h2 class="dir-title">ヨコのカギ</h2>
+          <div id="list-across" class="clue-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <input type="file" id="file-input" accept="application/json,.json" hidden>
+  <div class="drop-overlay" id="drop-overlay" hidden>JSON ファイルをドロップして開く</div>
+
+  <footer class="site-footer">
+    <p>ソースコード: MIT ライセンス</p>
+  </footer>
+
+  <script type="module" src="./js/solve.js"></script>
+</body>
+</html>

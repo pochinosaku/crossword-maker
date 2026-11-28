@@ -1,172 +1,29 @@
 // エントリポイント: 状態管理・保存/読込・ツールバー
-import { createGrid, computeWords, wordAt, writeToWord, mirrorIndex, MIN_SIZE, MAX_SIZE } from './grid.js';
+import { MIN_SIZE, MAX_SIZE } from './grid.js';
 import { generateBlacks } from './generator.js';
 import { Dictionary } from './dictionary.js';
-import { normalizeChar } from './kana.js';
 import { initGrid } from './ui-grid.js';
 import { initClues } from './ui-clues.js';
 import { buildPrintSheet } from './print.js';
+import { createApp } from './app-core.js';
+import {
+  STORAGE_KEY, HANDOFF_KEY, newState, serialize, deserialize, encodeShare,
+} from './puzzle.js';
+import { copyText, shareUrl } from './util.js';
+import { bindComposition } from './ime.js';
 
-const STORAGE_KEY = 'crossword-maker:v1';
+export { serialize, deserialize };
+
 const DEFAULT_SIZE = 9;
 
 const $ = (id) => document.getElementById(id);
 
 // ---------- 状態 ----------
-export const app = {
-  state: null,        // { size, black, letters, title, author, clues, symmetric, density }
-  info: null,         // computeWords の結果
-  sel: { idx: -1, dir: 'across' },
-  tool: 'letter',
-  dict: new Dictionary(),
-  flash: new Set(),   // 一時的に強調するマス（衝突など）
-  conflictWords: new Set(),
-  listeners: [],
-
-  on(fn) { this.listeners.push(fn); },
-
-  /**
-   * 変更通知。
-   * opts: { structure, letters, selection, meta, persist, source, scroll, focusGrid }
-   */
-  emit(opts = {}) {
-    if (opts.structure) this.info = computeWords(this.state.black, this.state.size);
-    if (opts.structure || opts.letters) this.fixSelection();
-    for (const fn of this.listeners) fn(opts);
-    if (opts.structure || opts.letters || opts.meta || opts.persist) scheduleSave();
-  },
-
-  /** 選択が有効な単語を指すよう補正 */
-  fixSelection() {
-    const { sel, state } = this;
-    if (sel.idx < 0) return;
-    if (sel.idx >= state.size * state.size || state.black[sel.idx]) { sel.idx = -1; return; }
-    if (!wordAt(this.info, sel.idx, sel.dir)) {
-      const other = sel.dir === 'across' ? 'down' : 'across';
-      if (wordAt(this.info, sel.idx, other)) sel.dir = other;
-    }
-  },
-
-  activeWord() {
-    if (this.sel.idx < 0) return null;
-    return wordAt(this.info, this.sel.idx, this.sel.dir);
-  },
-
-  select(idx, dir, opts = {}) {
-    this.sel.idx = idx;
-    if (dir) this.sel.dir = dir;
-    this.fixSelection();
-    this.emit({ selection: true, ...opts });
-  },
-
-  /** 単語へ文字を流し込む。chars は文字配列（undefined=触らない, ''=クリア） */
-  writeWord(word, chars, opts = {}) {
-    const conflicts = writeToWord(this.state.letters, word, chars);
-    if (conflicts.length) this.flashCells(conflicts);
-    this.emit({ letters: true, ...opts });
-  },
-
-  setCell(idx, ch, opts = {}) {
-    this.state.letters[idx] = ch;
-    this.emit({ letters: true, ...opts });
-  },
-
-  flashCells(cells) {
-    for (const c of cells) this.flash.add(c);
-    clearTimeout(this._flashTimer);
-    this._flashTimer = setTimeout(() => { this.flash.clear(); this.emit({ selection: true }); }, 1600);
-  },
-
-  toggleBlack(idx) {
-    const { state } = this;
-    const next = !state.black[idx];
-    const targets = [idx];
-    if (state.symmetric) {
-      const m = mirrorIndex(state.size, idx);
-      if (m !== idx) targets.push(m);
-    }
-    for (const t of targets) {
-      state.black[t] = next;
-      if (next) state.letters[t] = '';
-    }
-    this.emit({ structure: true, letters: true });
-  },
-
-  scheduleSave() { scheduleSave(); },
-
-  setStatus(msg) {
-    const el = $('status');
-    el.textContent = msg;
-    clearTimeout(this._statusTimer);
-    if (msg) this._statusTimer = setTimeout(() => { el.textContent = ''; }, 4000);
-  },
-};
-
-function newState(size) {
-  const g = createGrid(size);
-  return {
-    size, black: g.black, letters: g.letters,
-    title: '', author: '', clues: {}, symmetric: true, density: 16,
-  };
-}
+export const app = createApp({ persist: () => scheduleSave() });
+app.dict = new Dictionary();
 
 function isGridEmpty(state) {
   return !state.black.some(Boolean) && !state.letters.some(Boolean);
-}
-
-// ---------- シリアライズ ----------
-export function serialize(state) {
-  const N = state.size;
-  const rowsB = [];
-  const rowsL = [];
-  for (let r = 0; r < N; r++) {
-    let b = '', l = [];
-    for (let c = 0; c < N; c++) {
-      const i = r * N + c;
-      b += state.black[i] ? '#' : '.';
-      l.push(state.letters[i] || '.');
-    }
-    rowsB.push(b);
-    rowsL.push(l.join(''));
-  }
-  const clues = {};
-  for (const [k, v] of Object.entries(state.clues)) if (v) clues[k] = v;
-  return {
-    format: 'crossword-maker', version: 1,
-    title: state.title, author: state.author, size: N,
-    black: rowsB, letters: rowsL, clues,
-    symmetric: state.symmetric, density: state.density,
-  };
-}
-
-/** JSON オブジェクトから状態を復元。不正なら例外 */
-export function deserialize(obj) {
-  if (!obj || typeof obj !== 'object') throw new Error('形式が正しくありません');
-  const N = Number(obj.size);
-  if (!Number.isInteger(N) || N < MIN_SIZE || N > MAX_SIZE) throw new Error('盤面サイズが範囲外です');
-  if (!Array.isArray(obj.black) || obj.black.length !== N) throw new Error('黒マスのデータが不正です');
-  const st = newState(N);
-  for (let r = 0; r < N; r++) {
-    const brow = String(obj.black[r] ?? '');
-    const lrow = Array.from(String((obj.letters || [])[r] ?? ''));
-    if (brow.length !== N) throw new Error('黒マスのデータが不正です');
-    for (let c = 0; c < N; c++) {
-      const i = r * N + c;
-      st.black[i] = brow[c] === '#';
-      st.letters[i] = st.black[i] ? '' : (lrow[c] ? normalizeChar(lrow[c]) : '');
-    }
-  }
-  st.title = String(obj.title ?? '').slice(0, 200);
-  st.author = String(obj.author ?? '').slice(0, 100);
-  if (obj.clues && typeof obj.clues === 'object') {
-    for (const [k, v] of Object.entries(obj.clues)) {
-      if (/^[yt]\d+$/.test(k) && typeof v === 'string') st.clues[k] = v;
-    }
-  }
-  st.symmetric = obj.symmetric !== false;
-  const d = Number(obj.density);
-  st.density = d >= 10 && d <= 25 ? Math.round(d) : 16;
-  return st;
 }
 
 // ---------- 自動保存 ----------
@@ -207,13 +64,6 @@ function syncControls() {
   $('density-out').textContent = st.density + '%';
 }
 
-function bindImeSafeInput(el, onValue) {
-  let composing = false;
-  el.addEventListener('compositionstart', () => { composing = true; });
-  el.addEventListener('compositionend', () => { composing = false; onValue(el.value); });
-  el.addEventListener('input', (e) => { if (!composing && !e.isComposing) onValue(el.value); });
-}
-
 function initToolbar() {
   const sizeSel = $('size');
   for (let n = MIN_SIZE; n <= MAX_SIZE; n++) {
@@ -235,8 +85,8 @@ function initToolbar() {
     setState(st);
   });
 
-  bindImeSafeInput($('title'), (v) => { app.state.title = v; app.emit({ meta: true, persist: true }); });
-  bindImeSafeInput($('author'), (v) => { app.state.author = v; app.emit({ meta: true, persist: true }); });
+  bindComposition($('title'), () => { app.state.title = $('title').value; app.emit({ meta: true, persist: true }); });
+  bindComposition($('author'), () => { app.state.author = $('author').value; app.emit({ meta: true, persist: true }); });
 
   document.querySelectorAll('input[name="tool"]').forEach((r) => {
     r.addEventListener('change', () => {
@@ -305,6 +155,32 @@ function initToolbar() {
     } catch (err) {
       alert('読み込めませんでした: ' + err.message);
     }
+  });
+
+  // 共有・解答モード
+  $('btn-share').addEventListener('click', async () => {
+    try {
+      const url = shareUrl(await encodeShare(serialize(app.state)));
+      const ok = await copyText(url);
+      if (!ok) { prompt('共有リンク（コピーして使ってください）', url); return; }
+      app.setStatus(url.length > 8000
+        ? '共有リンクをコピーしました（長いリンクのため、環境によっては開けないことがあります）。'
+        : '共有リンクをコピーしました。');
+    } catch (err) {
+      alert('共有リンクを作れませんでした: ' + err.message);
+    }
+  });
+  $('btn-solve').addEventListener('click', async () => {
+    const win = window.open('about:blank', '_blank');
+    let ok = false;
+    try {
+      localStorage.setItem(HANDOFF_KEY, JSON.stringify(serialize(app.state)));
+      ok = true;
+    } catch { /* 共有リンク方式へ */ }
+    let url = new URL('solve.html', location.href).href.replace(/[?#].*$/, '');
+    if (ok) url += '?from=editor';
+    else url = shareUrl(await encodeShare(serialize(app.state)));
+    if (win) win.location.href = url; else location.href = url;
   });
 
   // 印刷

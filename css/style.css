@@ -31,7 +31,6 @@ h1, h2 { margin: 0; }
   font-size: clamp(26px, 5vw, 38px);
   letter-spacing: .04em;
 }
-.lead { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
 
 .layout {
   display: grid;
@@ -280,3 +279,37 @@ input[type="text"].overlay.composing {
   .ps-ans { font-weight: 700; }
   .ps-credit { text-align: right; font-size: 8pt; color: #666; margin-top: 10pt; }
 }
+
+/* ---------- モード切替 ---------- */
+.mode-nav { display: inline-flex; margin-top: 10px; border: 1px solid var(--primary); border-radius: 8px; overflow: hidden; }
+.mode-nav a { padding: 5px 18px; font-size: 14px; color: var(--primary); background: #fff; text-decoration: none; }
+.mode-nav a[aria-current="page"] { background: var(--primary); color: #fff; font-weight: 700; }
+.mode-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ---------- 解答モード ---------- */
+.loader { max-width: 560px; margin: 16px auto 32px; padding: 0 16px; }
+.drop-card { text-align: center; border: 2px dashed var(--line); box-shadow: none; padding: 28px 16px; }
+.drop-card .note { margin: 8px 0; }
+.btn-row.center { justify-content: center; }
+.status.error { color: var(--warn); }
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(47, 91, 234, .88); color: #fff; font-size: 20px; font-weight: 700;
+}
+.drop-overlay[hidden], .loader[hidden], .layout[hidden] { display: none; }
+.solve-meta { text-align: center; }
+.puzzle-title { font-family: "Shippori Mincho", "Noto Serif JP", serif; font-weight: 800; font-size: 22px !important; margin: 0 !important; overflow-wrap: anywhere; }
+.puzzle-author { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.puzzle-author:empty { display: none; }
+.result { margin: 10px 0 0; font-size: 15px; min-height: 1.4em; }
+.result.ok { color: #1f7a3d; font-weight: 700; }
+.result.ng { color: var(--warn); }
+.btn:disabled, .mini:disabled { opacity: .45; cursor: not-allowed; }
+.cell.wrong, .cell.hl.wrong { background: #ffb4b6; }
+.cell.sel.wrong { background: #ff8f93; }
+.cell.revealed .ch { color: #c2410c; }
+.clue-text { margin: 0; font-size: 15px; overflow-wrap: anywhere; cursor: pointer; }
+.clue-text.none { color: var(--muted); }
+.clue-row .clue-head { cursor: pointer; }
+.clue-row.done { background: #fff8f0; }
+.clue-row.active.done { background: #fffbe0; }

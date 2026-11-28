@@ -2,12 +2,18 @@
 import { checkRules, wordAt, rowOf, colOf } from './grid.js';
 import { normalizeToLetters } from './kana.js';
 
-export function initGrid(app) {
+/**
+ * opts.solve: 解答モード（警告なし・黒マス編集なし）
+ * opts.cellClass(i): マスへ追加するクラス名
+ * opts.isLocked(i): 入力できないマス（答えを見たマス）
+ */
+export function initGrid(app, opts = {}) {
+  const solve = !!opts.solve;
   const $ = (id) => document.getElementById(id);
   const gridEl = $('grid');
   const wrap = $('grid-wrap');
   const overlay = $('overlay');
-  const warnEl = $('warnings');
+  const warnEl = $('warnings'); // 解答モードには無い
   let composing = false;
   let lastSize = 0;
 
@@ -17,7 +23,7 @@ export function initGrid(app) {
     const N = state.size;
     gridEl.style.setProperty('--n', N);
     if (lastSize !== N) { gridEl.textContent = ''; lastSize = N; }
-    const rules = checkRules(state.black, N);
+    const rules = solve ? { adjacent: [], corners: [], disconnected: [], singles: [] } : checkRules(state.black, N);
     const warnSet = new Set([...rules.adjacent, ...rules.corners]);
     const discSet = new Set(rules.disconnected);
     const singleSet = new Set(rules.singles);
@@ -51,6 +57,7 @@ export function initGrid(app) {
       if (hl.has(i)) cls += ' hl';
       if (i === sel.idx && app.tool === 'letter') cls += ' sel';
       if (app.flash.has(i)) cls += ' conflict';
+      if (opts.cellClass && !black) { const x = opts.cellClass(i); if (x) cls += ' ' + x; }
       if (d.className !== cls) d.className = cls;
       const num = info.numbers.get(i);
       const numEl = d.children[0], chEl = d.children[1];
@@ -66,11 +73,13 @@ export function initGrid(app) {
     if (rules.corners.length) msgs.push('四隅に黒マスがあります。');
     if (rules.disconnected.length) msgs.push('白マスが分断されています。');
     if (rules.singles.length) msgs.push('ヨコまたはタテが 1 マスだけの白マスがあります。');
-    warnEl.textContent = '';
-    for (const m of msgs) {
-      const li = document.createElement('li');
-      li.textContent = m;
-      warnEl.appendChild(li);
+    if (warnEl) {
+      warnEl.textContent = '';
+      for (const m of msgs) {
+        const li = document.createElement('li');
+        li.textContent = m;
+        warnEl.appendChild(li);
+      }
     }
     positionOverlay();
   }
@@ -95,7 +104,7 @@ export function initGrid(app) {
     const cell = e.target.closest('.cell');
     if (!cell) return;
     const idx = Number(cell.dataset.idx);
-    if (app.tool === 'black') {
+    if (!solve && app.tool === 'black') {
       app.toggleBlack(idx);
       return;
     }
@@ -111,6 +120,8 @@ export function initGrid(app) {
     sel.idx = idx;
     app.select(idx, sel.dir, { scroll: true, focusGrid: true });
   });
+
+  const locked = (i) => !!(opts.isLocked && opts.isLocked(i));
 
   function focusOverlay() {
     if (overlay.style.display === 'none') return;
@@ -140,7 +151,7 @@ export function initGrid(app) {
     let last = idx;
     for (const ch of letters) {
       if (idx < 0 || state.black[idx]) break;
-      state.letters[idx] = ch;
+      if (!(opts.isLocked && opts.isLocked(idx))) state.letters[idx] = ch;
       last = idx;
       idx = step(idx, sel.dir, 1);
     }
@@ -222,12 +233,12 @@ export function initGrid(app) {
       case 'Backspace':
         if (overlay.value) break;
         e.preventDefault();
-        if (state.letters[sel.idx]) {
+        if (state.letters[sel.idx] && !locked(sel.idx)) {
           app.setCell(sel.idx, '', { selection: true, focusGrid: true });
         } else {
           const p = step(sel.idx, sel.dir, -1);
           if (p >= 0 && !state.black[p]) {
-            state.letters[p] = '';
+            if (!locked(p)) state.letters[p] = '';
             sel.idx = p;
             app.emit({ letters: true, selection: true, focusGrid: true });
           }
@@ -236,7 +247,7 @@ export function initGrid(app) {
       case 'Delete':
         if (overlay.value) break;
         e.preventDefault();
-        app.setCell(sel.idx, '', { focusGrid: true });
+        if (!locked(sel.idx)) app.setCell(sel.idx, '', { focusGrid: true });
         break;
       case 'Escape':
         overlay.blur();

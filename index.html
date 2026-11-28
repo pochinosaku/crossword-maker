@@ -13,7 +13,10 @@
 <body>
   <header class="site-header">
     <h1>クロスワードメーカー</h1>
-    <p class="lead">日本語入力でらくらく作れる、ブラウザ完結のクロスワード作成ツール</p>
+    <nav class="mode-nav" aria-label="モード切替">
+      <a href="./index.html" aria-current="page">作成モード</a>
+      <a href="./solve.html">解答モード</a>
+    </nav>
   </header>
 
   <main class="layout">
@@ -62,12 +65,16 @@
       </div>
 
       <div class="card io-card">
-        <h2>保存・印刷</h2>
+        <h2>保存・共有・印刷</h2>
         <p class="note small">編集内容はこのブラウザに自動保存されます。</p>
         <div class="btn-row">
           <button type="button" class="btn" id="btn-export">JSON 書き出し</button>
           <button type="button" class="btn" id="btn-import">JSON 読み込み</button>
           <input type="file" id="file-import" accept="application/json,.json" hidden>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-share">共有リンクをコピー</button>
+          <button type="button" class="btn" id="btn-solve">解答モードで開く</button>
         </div>
         <div class="btn-row">
           <button type="button" class="btn primary" id="btn-print-problem">問題用を印刷</button>
