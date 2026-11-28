@@ -8,7 +8,7 @@ import { createGrid, computeWords, checkRules, singleRunCells, writeToWord, word
 import { generateBlacks, makeRng } from '../js/generator.js';
 import { Dictionary } from '../js/dictionary.js';
 import {
-  newState, serialize, deserialize, encodeShare, decodeShare, shareFromHash,
+  newState, isPuzzleEmpty, freshState, serialize, deserialize, encodeShare, decodeShare, shareFromHash,
   hasSolution, checkAnswers, puzzleHash, bytesToB64url, b64urlToBytes,
 } from '../js/puzzle.js';
 import { parseAnswer, patternText } from '../js/kana.js';
@@ -228,3 +228,13 @@ if (existsSync(sample)) {
 }
 
 console.log(`\n${passed} tests passed` + (process.exitCode ? ' (with failures)' : ''));
+
+await t('isPuzzleEmpty / freshState', () => {
+  const st = newState(7);
+  assert.equal(isPuzzleEmpty(st), true);
+  st.clues.y1 = 'a'; assert.equal(isPuzzleEmpty(st), false);
+  st.symmetric = false; st.density = 20; st.title = 'x'; st.black[0] = true;
+  const f = freshState(st);
+  assert.equal(f.size, 7); assert.equal(f.symmetric, false); assert.equal(f.density, 20);
+  assert.equal(isPuzzleEmpty(f), true);
+});

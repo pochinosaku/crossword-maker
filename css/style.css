@@ -52,6 +52,7 @@ h1, h2 { margin: 0; }
 
 /* フォーム */
 .meta-card { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.meta-head { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 input[type="text"], textarea, select {
   font: inherit;
@@ -247,6 +248,7 @@ input[type="text"].overlay.composing {
   .panel { padding: 12px; }
   .clue-columns { grid-template-columns: 1fr; }
   .meta-card { grid-template-columns: 1fr; }
+  .meta-head .btn { width: 100%; }
   .site-header { padding-top: 18px; }
 }
 

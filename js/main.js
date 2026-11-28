@@ -7,7 +7,7 @@ import { initClues } from './ui-clues.js';
 import { buildPrintSheet } from './print.js';
 import { createApp } from './app-core.js';
 import {
-  STORAGE_KEY, HANDOFF_KEY, newState, serialize, deserialize, encodeShare,
+  STORAGE_KEY, HANDOFF_KEY, newState, isPuzzleEmpty, freshState, serialize, deserialize, encodeShare,
 } from './puzzle.js';
 import { copyText, shareUrl } from './util.js';
 import { bindComposition } from './ime.js';
@@ -83,6 +83,14 @@ function initToolbar() {
     st.title = app.state.title; st.author = app.state.author;
     st.symmetric = app.state.symmetric; st.density = app.state.density;
     setState(st);
+  });
+
+  $('btn-new').addEventListener('click', () => {
+    if (!isPuzzleEmpty(app.state)
+      && !confirm('現在の盤面・文字・カギをすべて削除して、新しいクロスワードを作成します。よろしいですか？')) return;
+    setState(freshState(app.state));
+    saveNow();
+    app.setStatus('新しいクロスワードを作成しました。');
   });
 
   bindComposition($('title'), () => { app.state.title = $('title').value; app.emit({ meta: true, persist: true }); });

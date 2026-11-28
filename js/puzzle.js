@@ -19,6 +19,20 @@ export function newState(size) {
   };
 }
 
+// 盤面・文字・カギ・タイトル・作者がすべて空か
+export function isPuzzleEmpty(state) {
+  return !state.black.some(Boolean) && !state.letters.some(Boolean)
+    && !Object.values(state.clues).some((v) => v)
+    && !String(state.title).trim() && !String(state.author).trim();
+}
+
+// 現在の盤面サイズ・点対称・黒マス密度を引き継いだ空の状態
+export function freshState(state) {
+  const st = newState(state.size);
+  st.symmetric = state.symmetric; st.density = state.density;
+  return st;
+}
+
 // ---------- シリアライズ ----------
 export function serialize(state) {
   const N = state.size;
